@@ -12,6 +12,19 @@ coverage/
 token*.json
 credentials*.json
 client_secret*.json
+service-account*.json
+*-credentials.json
+*.key
+*.p12
+*.pfx
+*.keystore
+id_rsa*
+id_ed25519*
+.npmrc
+.secrets/
+secrets/
+.vercel/
+.railway/*.local*
 
 # Local data & generated media
 data/*

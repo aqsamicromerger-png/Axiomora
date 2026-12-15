@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "date": "2026-12-15",
+  "topic": "What AXIOMORA is and how its free daily video pipeline works",
+  "sources": [
+    {
+      "title": "AXIOMORA on YouTube",
+      "url": "https://www.youtube.com/@AXIOMORA-y9r",
+      "publisher": "YouTube"
+    },
+    {
+      "title": "Kokoro-82M text-to-speech model (Apache-2.0)",
+      "url": "https://huggingface.co/hexgrad/Kokoro-82M",
+      "publisher": "Hugging Face"
+    }
+  ],
+  "title": "AXIOMORA Test Render: How This Video Was Made for Free",
+  "description": "A short test video from the AXIOMORA pipeline. It shows how a script written with Claude is voiced with a free open-source voice, rendered with FFmpeg and checked before upload. This is a private test and will not be published.",
+  "tags": [
+    "AXIOMORA",
+    "AI tools",
+    "FFmpeg",
+    "text to speech",
+    "automation"
+  ],
+  "thumbnailText": "Made for $0",
+  "scenes": [
+    {
+      "id": "intro",
+      "narration": "Welcome to AXIOMORA, where we decode the future. This short test shows how every AXIOMORA video is produced without paid tools. In under two minutes, you will see each step of the process.",
+      "slide": {
+        "kind": "title",
+        "heading": "How This Video Was Made",
+        "subheading": "A free, automated AXIOMORA pipeline"
+      }
+    },
+    {
+      "id": "steps",
+      "narration": "First, Claude researches a topic and writes the script with real sources. Next, a free open-source voice reads it. Then FFmpeg turns each scene into a clean ten eighty p video. Finally, the file is checked before it ever reaches YouTube.",
+      "slide": {
+        "kind": "steps",
+        "heading": "Four steps, every day",
+        "steps": [
+          "Research and script with sources",
+          "Free open-source narration",
+          "FFmpeg renders 1080p scenes",
+          "Quality checks before upload"
+        ]
+      }
+    },
+    {
+      "id": "voice",
+      "narration": "The narration you are hearing comes from Kokoro, a small text to speech model released under the Apache two point zero licence, which allows commercial use.",
+      "slide": {
+        "kind": "stat",
+        "value": "82M",
+        "label": "parameters in the free Kokoro voice model",
+        "sourceIndex": 1
+      }
+    },
+    {
+      "id": "safety",
+      "narration": "Nothing is published automatically without permission. Each video is uploaded privately, and it is only scheduled for five PM Pakistan time after approval.",
+      "slide": {
+        "kind": "bullets",
+        "heading": "Safe by design",
+        "bullets": [
+          "Private upload first",
+          "Scheduled for 5:00 PM PKT after approval",
+          "Every upload is verified"
+        ]
+      }
+    },
+    {
+      "id": "outro",
+      "narration": "That is the whole pipeline. If you enjoy clear, practical videos about artificial intelligence and the future of work, subscribe to AXIOMORA. See you in the next video.",
+      "slide": {
+        "kind": "quote",
+        "text": "The future, decoded. One clear video at a time.",
+        "attribution": "AXIOMORA"
+      }
+    }
+  ],
+  "chapters": [
+    {
+      "sceneId": "intro",
+      "title": "Intro"
+    },
+    {
+      "sceneId": "steps",
+      "title": "The four steps"
+    },
+    {
+      "sceneId": "safety",
+      "title": "Safety and approval"
+    }
+  ],
+  "pronunciations": {
+    "AXIOMORA": "axeeo-MORA",
+    "FFmpeg": "F F mpeg"
+  },
+  "containsSyntheticMedia": false
+}

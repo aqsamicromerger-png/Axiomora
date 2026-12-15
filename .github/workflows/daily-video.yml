@@ -1,0 +1,119 @@
+name: Daily video
+
+# Scheduled runs only happen on the DEFAULT branch, so nothing here runs until PR #1 is merged.
+# Times are UTC. Pakistan (Asia/Karachi) is UTC+5:
+#   04:00 UTC = 09:00 PKT  build + private upload
+#   06:00 / 08:00 UTC     retries (skip if today's video is already uploaded)
+#   12:30 UTC = 17:30 PKT  check that the approved video went public
+on:
+  schedule:
+    - cron: "0 4 * * *"
+    - cron: "0 6 * * *"
+    - cron: "0 8 * * *"
+    - cron: "30 12 * * *"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Video date YYYY-MM-DD (empty = today in Pakistan)"
+        required: false
+      step:
+        description: "What to run"
+        type: choice
+        options: [build-and-upload, check]
+        default: build-and-upload
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # adds -o pipefail, so a failed command before "| jq" fails the step
+
+concurrency:
+  group: daily-video
+  cancel-in-progress: false
+
+env:
+  # Not secret: set in Settings > Secrets and variables > Actions > Variables
+  YOUTUBE_CHANNEL_ID: ${{ vars.YOUTUBE_CHANNEL_ID }}
+  GOOGLE_REDIRECT_URI: ${{ vars.GOOGLE_REDIRECT_URI }}
+  APP_TIMEZONE: Asia/Karachi
+  PUBLISH_TIME: ${{ vars.PUBLISH_TIME || '17:00' }}
+  AUTO_PUBLISH: ${{ vars.AUTO_PUBLISH || 'false' }}
+  CONTENT_BRANCH: ${{ vars.CONTENT_BRANCH || 'content' }}
+  DATABASE_SSL: require
+  # Secret: set in Settings > Secrets and variables > Actions > Secrets
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
+  GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+  GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+
+jobs:
+  video:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Work out the date and the step
+        id: plan
+        env:
+          INPUT_DATE: ${{ inputs.date }}
+          INPUT_STEP: ${{ inputs.step }}
+        run: |
+          date="$INPUT_DATE"
+          [ -z "$date" ] && date=$(TZ=Asia/Karachi date +%F)
+          [[ "$date" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "Bad date: $date"; exit 1; }
+          step="$INPUT_STEP"
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            [ "${{ github.event.schedule }}" = "30 12 * * *" ] && step=check || step=build-and-upload
+          fi
+          echo "date=$date" >> "$GITHUB_OUTPUT"
+          echo "step=$step" >> "$GITHUB_OUTPUT"
+          echo "### $step for $date" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@v5
+
+      - name: Fetch the day's video package from the content branch
+        id: pkg
+        if: steps.plan.outputs.step == 'build-and-upload'
+        run: |
+          file="content/${{ steps.plan.outputs.date }}/package.json"
+          if git fetch --depth 1 origin "$CONTENT_BRANCH" 2>/dev/null && git show "FETCH_HEAD:$file" > /tmp/package.json 2>/dev/null; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "No package at $file on the $CONTENT_BRANCH branch yet. Nothing to do." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci && npm run build
+
+      - name: Skip if today's video is already on YouTube
+        id: status
+        if: steps.pkg.outputs.found == 'true'
+        run: |
+          out=$(node dist/daily.js status --date "${{ steps.plan.outputs.date }}")
+          echo "$out"
+          echo "uploaded=$(echo "$out" | jq -r .uploaded)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up the video toolchain
+        if: steps.pkg.outputs.found == 'true' && steps.status.outputs.uploaded == 'false'
+        uses: ./.github/actions/setup-video
+
+      - name: Build the video (free voice + FFmpeg)
+        if: steps.pkg.outputs.found == 'true' && steps.status.outputs.uploaded == 'false'
+        run: |
+          node dist/daily.js build --package /tmp/package.json --out /tmp/out | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload to YouTube as PRIVATE
+        if: steps.pkg.outputs.found == 'true' && steps.status.outputs.uploaded == 'false'
+        run: |
+          node dist/daily.js upload --package /tmp/package.json --out /tmp/out | jq -c '{outcome, id: .video.youtubeVideoId, status: .video.status, publishAt: .video.publishAt, warnings}' | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Check whether the video went public
+        if: steps.plan.outputs.step == 'check'
+        run: |
+          node dist/daily.js check --date "${{ steps.plan.outputs.date }}" | jq -c '.video | {id: .youtubeVideoId, status, privacyStatus, publishAt}' | tee -a "$GITHUB_STEP_SUMMARY"
