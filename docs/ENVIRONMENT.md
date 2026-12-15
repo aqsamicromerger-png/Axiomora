@@ -47,7 +47,7 @@ Features call `requireIntegration(env, "youtube")`, which stops with a clear mes
 - Never paste real keys into chat, code, docs or screenshots.
 - If a key leaks, delete it at the provider and create a new one.
 
-## Cloud variables (Railway)
+## Cloud variables (Railway and GitHub Actions)
 
 Only needed for the cloud deployment. Full steps: [DEPLOYMENT.md](DEPLOYMENT.md).
 
@@ -58,6 +58,9 @@ Only needed for the cloud deployment. Full steps: [DEPLOYMENT.md](DEPLOYMENT.md)
 | `MCP_TOKEN_SHA256` | api | SHA-256 hash(es) of your remote MCP token, comma-separated. Never the token |
 | `PUBLIC_BASE_URL` | api | Your Railway domain, e.g. `https://axiomora.up.railway.app` |
 | `APP_TIMEZONE` | api, runner | Default `Asia/Karachi` |
-| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | runner (and api) | Cloudflare R2; integration `storage` |
+| `PUBLISH_TIME` | api, GitHub Actions | Default `17:00` (in `APP_TIMEZONE`): when an approved video goes public |
+| `AUTO_PUBLISH` | GitHub Actions | Default `false`: every video waits for Aqsa's approval |
+| `KOKORO_MODEL`, `KOKORO_VOICES` | GitHub Actions | Free Kokoro voice model files; integration `tts`. `KOKORO_VOICE` default `af_heart` |
+| `FONT_DIR` | GitHub Actions | Folder with the Inter font files |
 | `RUNNER_MAX_MINUTES` | runner | Default 12: stop taking new jobs so the run ends before the next cron |
 | `FFMPEG_PATH`, `FFPROBE_PATH` | runner | Default `ffmpeg` / `ffprobe` (already in the Docker image) |

@@ -43,7 +43,9 @@ src/types/              shared TypeScript types
 | Tool | What it does | Status |
 |---|---|---|
 | `server_status` | Version and which integrations are configured (never secret values) | Working, tested |
-| `render_test_enqueue` | Queues an FFmpeg 1080p test render that the runner uploads to R2 | Working, tested (needs PostgreSQL) |
+| `render_test_enqueue` | Queues an FFmpeg 1080p test render that the runner renders, checks and deletes | Working, tested (needs PostgreSQL) |
+| `videos_list` | Daily videos with upload/privacy/schedule status (read-only) | Working, tested (needs PostgreSQL) |
+| `video_approve` | Schedules a private daily video for 17:00 PKT; needs `confirm: true` | Working with a fake YouTube in tests; live test pending (Stage C) |
 | `jobs_list`, `job_status` | Read-only view of background jobs | Working, tested (needs PostgreSQL) |
 
 Planned features are listed in `docs/WORKFLOWS.md` and `docs/API-INTEGRATIONS.md`. None are implemented yet.
@@ -55,7 +57,10 @@ Same tools, two extra entry points. See [DEPLOYMENT.md](DEPLOYMENT.md).
 ```
 src/index.ts      STDIO entry (local Claude Code) – unchanged behaviour
 src/http.ts       HTTP entry: /health, /ready, /mcp (Streamable HTTP, stateless, bearer token)
-src/runner.ts     Railway Cron entry: claims due jobs, renders, uploads, exits
+src/runner.ts     Job runner entry: claims due jobs, runs them, exits
+src/daily.ts      Daily pipeline CLI for GitHub Actions: build | upload | approve | check | status
+src/youtubeAuth.ts  One-time Google sign-in; stores the refresh token encrypted
+src/checkPackage.ts Validates a video package (npm run package:check)
 src/migrate.ts    Applies database migrations (Railway pre-deploy)
 
 src/server/httpApp.ts        Express app (testable without a port)
@@ -65,6 +70,13 @@ src/jobs/queue.ts            PostgreSQL job queue: enqueue (idempotent), claim (
 src/jobs/handlers.ts         Job types (render_test)
 src/jobs/runner.ts           One cron run
 src/services/renderService.ts  FFmpeg render + ffprobe validation
-src/providers/r2Storage.ts   Cloudflare R2 via the S3 API
+src/providers/youtube.ts     YouTube Data API v3 (official client): private upload, thumbnail, schedule, read back
+src/providers/kokoroTts.ts   Free Kokoro voice (Python, Apache-2.0)
+src/auth/googleOAuth.ts      Google OAuth 2.0 (PKCE, loopback), scope youtube.force-ssl
+src/auth/tokenCrypto.ts      AES-256-GCM encryption of the refresh token
+src/content/videoPackage.ts  Zod schema for the daily video package
+src/workflows/buildVideo.ts  package → voice → scenes → MP4 → checks → thumbnail
+src/workflows/youtubePublish.ts  upload private (once per day) → approve → publishAt → verify
+dashboard/                   Next.js dashboard for Vercel
 src/workflows/dailyRun.ts    One run per channel per day (Asia/Karachi date), idempotent – not scheduled yet
 ```

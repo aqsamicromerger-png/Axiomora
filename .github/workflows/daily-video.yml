@@ -40,6 +40,7 @@ env:
   APP_TIMEZONE: Asia/Karachi
   PUBLISH_TIME: ${{ vars.PUBLISH_TIME || '17:00' }}
   AUTO_PUBLISH: ${{ vars.AUTO_PUBLISH || 'false' }}
+  CONTENT_BRANCH: ${{ vars.CONTENT_BRANCH || 'content' }}
   DATABASE_SSL: require
   # Secret: set in Settings > Secrets and variables > Actions > Secrets
   DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -76,11 +77,11 @@ jobs:
         if: steps.plan.outputs.step == 'build-and-upload'
         run: |
           file="content/${{ steps.plan.outputs.date }}/package.json"
-          if git fetch --depth 1 origin content 2>/dev/null && git show "FETCH_HEAD:$file" > /tmp/package.json 2>/dev/null; then
+          if git fetch --depth 1 origin "$CONTENT_BRANCH" 2>/dev/null && git show "FETCH_HEAD:$file" > /tmp/package.json 2>/dev/null; then
             echo "found=true" >> "$GITHUB_OUTPUT"
           else
             echo "found=false" >> "$GITHUB_OUTPUT"
-            echo "No package at $file on the content branch yet. Nothing to do." >> "$GITHUB_STEP_SUMMARY"
+            echo "No package at $file on the $CONTENT_BRANCH branch yet. Nothing to do." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Set up Node

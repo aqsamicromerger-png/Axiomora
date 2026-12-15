@@ -21,7 +21,8 @@
     "migrate": "node dist/migrate.js",
     "dev:http": "tsx src/http.ts",
     "youtube:auth": "node dist/youtubeAuth.js",
-    "daily": "node dist/daily.js"
+    "daily": "node dist/daily.js",
+    "package:check": "node dist/checkPackage.js"
   },
   "engines": {
     "node": ">=20"
