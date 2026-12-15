@@ -69,3 +69,29 @@ describe("integrations", () => {
     expect(() => requireIntegration(parseEnv(youtube), "youtube")).not.toThrow();
   });
 });
+
+describe("cloud settings", () => {
+  it("defaults the timezone to Asia/Karachi and the runner budget to 12 minutes", () => {
+    const env = parseEnv({});
+    expect(env.APP_TIMEZONE).toBe("Asia/Karachi");
+    expect(env.RUNNER_MAX_MINUTES).toBe(12);
+    expect(env.FFMPEG_PATH).toBe("ffmpeg");
+  });
+
+  it("rejects an unknown timezone and badly formed token hashes", () => {
+    expect(() => parseEnv({ APP_TIMEZONE: "Mars/Olympus" })).toThrow(/APP_TIMEZONE/);
+    expect(() => parseEnv({ MCP_TOKEN_SHA256: "not-a-hash" })).toThrow(/MCP_TOKEN_SHA256/);
+    expect(() => parseEnv({ DATABASE_SSL: "maybe" })).toThrow(/DATABASE_SSL/);
+  });
+
+  it("accepts several token hashes for rotation", () => {
+    const hashes = `${"a".repeat(64)},${"b".repeat(64)}`;
+    expect(parseEnv({ MCP_TOKEN_SHA256: hashes }).MCP_TOKEN_SHA256).toBe(hashes);
+  });
+
+  it("reports R2 storage as incomplete when only some variables are set", () => {
+    const status = getIntegrationStatus(parseEnv({ R2_BUCKET: "axiomora" }), "storage");
+    expect(status.state).toBe("incomplete");
+    expect(status.missing).toEqual(["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"]);
+  });
+});

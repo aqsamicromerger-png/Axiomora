@@ -46,3 +46,18 @@ Features call `requireIntegration(env, "youtube")`, which stops with a clear mes
 ## Safety
 - Never paste real keys into chat, code, docs or screenshots.
 - If a key leaks, delete it at the provider and create a new one.
+
+## Cloud variables (Railway)
+
+Only needed for the cloud deployment. Full steps: [DEPLOYMENT.md](DEPLOYMENT.md).
+
+| Variable | Used by | Notes |
+|---|---|---|
+| `DATABASE_URL` | api, runner | Supabase **Session pooler** URL (`postgres://…pooler.supabase.com:5432/postgres`) |
+| `DATABASE_SSL` | api, runner | `require` (default for remote hosts), `verify-full` (needs `DATABASE_SSL_CA`) or `disable` (local only) |
+| `MCP_TOKEN_SHA256` | api | SHA-256 hash(es) of your remote MCP token, comma-separated. Never the token |
+| `PUBLIC_BASE_URL` | api | Your Railway domain, e.g. `https://axiomora.up.railway.app` |
+| `APP_TIMEZONE` | api, runner | Default `Asia/Karachi` |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | runner (and api) | Cloudflare R2; integration `storage` |
+| `RUNNER_MAX_MINUTES` | runner | Default 12: stop taking new jobs so the run ends before the next cron |
+| `FFMPEG_PATH`, `FFPROBE_PATH` | runner | Default `ffmpeg` / `ffprobe` (already in the Docker image) |

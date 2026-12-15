@@ -36,6 +36,36 @@ const optionalDatabaseUrl = optionalString.pipe(
   z.string().regex(/^[a-zA-Z][a-zA-Z0-9+.-]*:/, "must start with a scheme, e.g. file:./data/axiomora.db").optional(),
 );
 
+const optionalTokenHashes = optionalString.pipe(
+  z
+    .string()
+    .regex(
+      /^[0-9a-f]{64}(,[0-9a-f]{64})*$/,
+      "must be one or more lowercase SHA-256 hashes (64 hex characters), separated by commas (see docs/DEPLOYMENT.md)",
+    )
+    .optional(),
+);
+
+const timezone = optionalString.pipe(
+  z
+    .string()
+    .refine((tz) => {
+      try {
+        new Intl.DateTimeFormat("en-US", { timeZone: tz });
+        return true;
+      } catch {
+        return false;
+      }
+    }, "must be an IANA timezone such as Asia/Karachi")
+    .default("Asia/Karachi"),
+);
+
+const positiveInt = (fallback: number, max: number) =>
+  z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+    z.coerce.number({ message: `must be a whole number between 1 and ${max}` }).int().min(1).max(max).default(fallback),
+  );
+
 export const envSchema = z.object({
   // Application
   NODE_ENV: optionalString.pipe(z.enum(["development", "test", "production"]).default("development")),
@@ -60,8 +90,26 @@ export const envSchema = z.object({
   SEARCH_API_KEY: optionalString,
   // Database
   DATABASE_URL: optionalDatabaseUrl,
+  /** disable = local Postgres only; require = encrypted (default for remote hosts); verify-full = encrypted + certificate check with DATABASE_SSL_CA. */
+  DATABASE_SSL: optionalString.pipe(z.enum(["disable", "require", "verify-full"]).optional()),
+  DATABASE_SSL_CA: optionalString,
   // Security
   ENCRYPTION_KEY: optionalEncryptionKey,
+  // Cloud: remote MCP endpoint (only hashes are stored on the server, never the token itself)
+  MCP_TOKEN_SHA256: optionalTokenHashes,
+  PUBLIC_BASE_URL: optionalUrl,
+  APP_TIMEZONE: timezone,
+  // Cloud: Cloudflare R2 storage (S3-compatible API)
+  R2_ACCOUNT_ID: optionalString,
+  R2_ACCESS_KEY_ID: optionalString,
+  R2_SECRET_ACCESS_KEY: optionalString,
+  R2_BUCKET: optionalString,
+  /** Optional override, e.g. for a local S3-compatible test server. Normally left empty. */
+  R2_ENDPOINT: optionalUrl,
+  // Cloud: background runner (Railway Cron)
+  RUNNER_MAX_MINUTES: positiveInt(12, 60),
+  FFMPEG_PATH: optionalString.pipe(z.string().default("ffmpeg")),
+  FFPROBE_PATH: optionalString.pipe(z.string().default("ffprobe")),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -76,6 +124,8 @@ export const INTEGRATIONS = {
   voice: ["VOICE_PROVIDER_API_KEY"],
   search: ["SEARCH_API_KEY"],
   database: ["DATABASE_URL"],
+  storage: ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET"],
+  remote_mcp: ["MCP_TOKEN_SHA256"],
 } as const satisfies Record<string, readonly EnvKey[]>;
 
 export type IntegrationName = keyof typeof INTEGRATIONS;

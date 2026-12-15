@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { EnvError, getAllIntegrationStatus, getEnv } from "./config/env.js";
+import { createPool, isPostgresUrl, type Pool } from "./database/pool.js";
 import { createServer } from "./server/createServer.js";
 import { logger } from "./utils/logger.js";
 
@@ -13,7 +14,15 @@ async function main(): Promise<void> {
     }
   }
 
-  const server = createServer();
+  // The job tools use PostgreSQL only when DATABASE_URL is a postgres:// URL. Connected lazily.
+  let pool: Pool | null = null;
+  const getPool = () => {
+    if (!isPostgresUrl(env.DATABASE_URL)) return null;
+    pool ??= createPool(env);
+    return pool;
+  };
+
+  const server = createServer({ getPool });
   await server.connect(new StdioServerTransport());
   logger.info("AXIOMORA MCP server running on STDIO");
 }

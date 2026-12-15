@@ -1,0 +1,15 @@
+# Keep secrets, local data and build output out of the image
+.env
+.env.*
+!.env.example
+.git
+node_modules
+dist
+coverage
+data
+storage
+.claude
+setup
+docs
+tests
+*.log

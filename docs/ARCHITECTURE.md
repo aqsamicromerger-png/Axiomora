@@ -43,5 +43,28 @@ src/types/              shared TypeScript types
 | Tool | What it does | Status |
 |---|---|---|
 | `server_status` | Version and which integrations are configured (never secret values) | Working, tested |
+| `render_test_enqueue` | Queues an FFmpeg 1080p test render that the runner uploads to R2 | Working, tested (needs PostgreSQL) |
+| `jobs_list`, `job_status` | Read-only view of background jobs | Working, tested (needs PostgreSQL) |
 
 Planned features are listed in `docs/WORKFLOWS.md` and `docs/API-INTEGRATIONS.md`. None are implemented yet.
+
+## Cloud mode (added for deployment)
+
+Same tools, two extra entry points. See [DEPLOYMENT.md](DEPLOYMENT.md).
+
+```
+src/index.ts      STDIO entry (local Claude Code) – unchanged behaviour
+src/http.ts       HTTP entry: /health, /ready, /mcp (Streamable HTTP, stateless, bearer token)
+src/runner.ts     Railway Cron entry: claims due jobs, renders, uploads, exits
+src/migrate.ts    Applies database migrations (Railway pre-deploy)
+
+src/server/httpApp.ts        Express app (testable without a port)
+src/auth/mcpToken.ts         Token hash check (constant time)
+src/database/                pool (SSL rules), migrations, migrate runner
+src/jobs/queue.ts            PostgreSQL job queue: enqueue (idempotent), claim (SKIP LOCKED), retry/back-off, stale recovery
+src/jobs/handlers.ts         Job types (render_test)
+src/jobs/runner.ts           One cron run
+src/services/renderService.ts  FFmpeg render + ffprobe validation
+src/providers/r2Storage.ts   Cloudflare R2 via the S3 API
+src/workflows/dailyRun.ts    One run per channel per day (Asia/Karachi date), idempotent – not scheduled yet
+```
