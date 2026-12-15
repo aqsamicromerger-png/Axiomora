@@ -89,9 +89,9 @@ describe("cloud settings", () => {
     expect(parseEnv({ MCP_TOKEN_SHA256: hashes }).MCP_TOKEN_SHA256).toBe(hashes);
   });
 
-  it("reports R2 storage as incomplete when only some variables are set", () => {
-    const status = getIntegrationStatus(parseEnv({ R2_BUCKET: "axiomora" }), "storage");
+  it("reports the Kokoro voice as incomplete when only one model file is set", () => {
+    const status = getIntegrationStatus(parseEnv({ KOKORO_MODEL: "/m.onnx" }), "tts");
     expect(status.state).toBe("incomplete");
-    expect(status.missing).toEqual(["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"]);
+    expect(status.missing).toEqual(["KOKORO_VOICES"]);
   });
 });

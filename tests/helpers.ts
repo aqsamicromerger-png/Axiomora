@@ -9,9 +9,6 @@ import { runMigrations } from "../src/database/migrate.js";
 export const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 export const hasDb = !!TEST_DATABASE_URL;
 
-/** S3-compatible test server (e.g. moto_server) for storage tests. */
-export const TEST_S3_ENDPOINT = process.env.TEST_S3_ENDPOINT;
-
 export function testEnv(extra: Record<string, string> = {}): Env {
   return parseEnv({ NODE_ENV: "test", DATABASE_URL: TEST_DATABASE_URL ?? "", ...extra });
 }

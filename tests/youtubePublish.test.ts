@@ -5,7 +5,6 @@ import { parseVideoPackage } from "../src/content/videoPackage.js";
 import type { Pool } from "../src/database/pool.js";
 import { loadRefreshToken, saveRefreshToken } from "../src/database/tokenStore.js";
 import { getVideo } from "../src/database/videoStore.js";
-import type { UploadInput, VideoState, YouTubeApi } from "../src/providers/youtube.js";
 import { publishSlotFor, zonedTimeToUtc } from "../src/services/publishTime.js";
 import { cleanDescription, cleanTags, cleanTitle } from "../src/services/youtubeMetadata.js";
 import {
@@ -14,11 +13,11 @@ import {
   checkPublished,
   uploadDailyVideo,
 } from "../src/workflows/youtubePublish.js";
+import { CHANNEL, FakeYouTube } from "./fakeYouTube.js";
 import { freshDatabase, hasDb } from "./helpers.js";
 
 const KEY = "a".repeat(64);
 const OTHER_KEY = "b".repeat(64);
-const CHANNEL = "UCy-3RtqSvUqRF06o2szx_tw";
 
 describe("token encryption", () => {
   it("round-trips and never stores the plain token", () => {
@@ -65,35 +64,6 @@ describe("metadata cleanup", () => {
     expect(cost).toBeLessThanOrEqual(500);
   });
 });
-
-/** Fake YouTube: records every call and behaves like the real API for privacy and publishAt. */
-class FakeYouTube implements YouTubeApi {
-  channelId = CHANNEL;
-  uploads: UploadInput[] = [];
-  videos = new Map<string, VideoState>();
-  failUpload = false;
-  failThumbnail = false;
-  async getMyChannel() {
-    return { id: this.channelId, title: "AXIOMORA" };
-  }
-  async uploadPrivateVideo(input: UploadInput) {
-    if (this.failUpload) throw new Error("quotaExceeded");
-    this.uploads.push(input);
-    const id = `vid${this.uploads.length}`;
-    this.videos.set(id, { id, title: input.title, privacyStatus: "private", publishAt: null, uploadStatus: "uploaded" });
-    return { videoId: id };
-  }
-  async setThumbnail() {
-    if (this.failThumbnail) throw new Error("The channel is not verified for custom thumbnails");
-  }
-  async getVideoState(id: string) {
-    return this.videos.get(id) ?? null;
-  }
-  async schedulePublish(id: string, publishAt: string) {
-    const v = this.videos.get(id)!;
-    this.videos.set(id, { ...v, privacyStatus: "private", publishAt: publishAt.replace(".000Z", "Z") });
-  }
-}
 
 const pkg = parseVideoPackage(JSON.parse(readFileSync(new URL("./fixtures/sample-package.json", import.meta.url), "utf8")));
 

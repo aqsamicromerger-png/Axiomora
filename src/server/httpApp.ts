@@ -6,8 +6,18 @@ import type { Env } from "../config/env.js";
 import { checkDatabase, type Pool } from "../database/pool.js";
 import { logger } from "../utils/logger.js";
 import { createServer, SERVER_NAME, SERVER_VERSION } from "./createServer.js";
+import { publisherFor, videoSettingsFor } from "./publisher.js";
+import { videoView, type PublisherGetter } from "../tools/videoTools.js";
+import { listVideos } from "../database/videoStore.js";
+import { approveAndSchedule } from "../workflows/youtubePublish.js";
+import { z } from "zod";
 
-export type HttpAppDeps = { env: Env; pool: Pool | null };
+export type HttpAppDeps = {
+  env: Env;
+  pool: Pool | null;
+  /** Override for tests; defaults to the real YouTube client when configured. */
+  getPublisher?: PublisherGetter | null;
+};
 
 function jsonRpcError(res: Response, status: number, message: string): void {
   res.status(status).json({ jsonrpc: "2.0", error: { code: -32000, message }, id: null });
@@ -18,9 +28,12 @@ function jsonRpcError(res: Response, status: number, message: string): void {
  *   GET  /health  liveness (no database call, used by Railway's health check)
  *   GET  /ready   readiness (checks the database)
  *   POST /mcp     remote MCP, Streamable HTTP, stateless, bearer token required
+ *   GET  /api/videos                 dashboard: recent daily videos (bearer token)
+ *   POST /api/videos/:date/approve   dashboard: approve one video, body {"confirm": true} (bearer token)
  */
-export function createHttpApp({ env, pool }: HttpAppDeps): express.Express {
+export function createHttpApp({ env, pool, getPublisher }: HttpAppDeps): express.Express {
   const app = express();
+  const publisher = getPublisher !== undefined ? getPublisher : publisherFor(env, () => pool, "mcp-http");
   app.disable("x-powered-by");
   app.set("trust proxy", 1); // Railway sits in front of the app
 
@@ -69,7 +82,7 @@ export function createHttpApp({ env, pool }: HttpAppDeps): express.Express {
 
   app.post("/mcp", limiter, requireToken, express.json({ limit: "1mb" }), async (req, res) => {
     // Stateless: a fresh server + transport per request, nothing kept in memory between calls.
-    const server = createServer({ getPool: () => pool });
+    const server = createServer({ getPool: () => pool, getPublisher: publisher, videoSettings: videoSettingsFor(env) });
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on("close", () => {
       void transport.close();
@@ -81,6 +94,46 @@ export function createHttpApp({ env, pool }: HttpAppDeps): express.Express {
     } catch (error) {
       logger.error("MCP request failed", error);
       if (!res.headersSent) jsonRpcError(res, 500, "Internal server error");
+    }
+  });
+
+  // Dashboard API (the Vercel dashboard calls these from its server, never from the browser)
+  const settings = videoSettingsFor(env);
+  app.get("/api/videos", limiter, requireToken, async (req, res) => {
+    if (!pool || !settings.channelId) {
+      res.status(503).json({ error: "not_configured" });
+      return;
+    }
+    const limit = z.coerce.number().int().min(1).max(60).catch(14).parse(req.query.limit);
+    const videos = (await listVideos(pool, settings.channelId, limit)).map(videoView);
+    res.json({ videos, publishTime: settings.publishTime, timeZone: settings.timeZone, autoPublish: env.AUTO_PUBLISH });
+  });
+
+  const approveBody = z.object({ confirm: z.literal(true), approvedBy: z.string().min(1).max(60).default("dashboard") });
+  app.post("/api/videos/:date/approve", limiter, requireToken, express.json({ limit: "10kb" }), async (req, res) => {
+    const date = String(req.params.date);
+    const body = approveBody.safeParse(req.body ?? {});
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !body.success) {
+      res.status(400).json({ error: "bad_request", message: 'Send {"confirm": true} and a date like 2026-12-16' });
+      return;
+    }
+    if (!publisher) {
+      res.status(503).json({ error: "not_configured", message: "YouTube is not configured on this server" });
+      return;
+    }
+    try {
+      const deps = await publisher();
+      const video = await approveAndSchedule(deps, {
+        runDate: date,
+        confirm: true,
+        approvedBy: `dashboard:${body.data.approvedBy}`,
+        publishTime: settings.publishTime,
+        timeZone: settings.timeZone,
+      });
+      res.json({ video: videoView(video) });
+    } catch (error) {
+      // Workflow errors are written for Aqsa (no secrets): safe to show
+      res.status(409).json({ error: "approve_failed", message: error instanceof Error ? error.message : "failed" });
     }
   });
 

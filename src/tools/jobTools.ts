@@ -44,8 +44,8 @@ export function registerJobTools(server: McpServer, getPool: PoolGetter): void {
     {
       title: "Queue a test render",
       description:
-        "Queues a short 1080p FFmpeg test render that the background runner uploads to R2 storage. " +
-        "Use it to check that rendering and storage work. It does not publish anything.",
+        "Queues a short 1080p FFmpeg test render that the background runner renders, checks and deletes. " +
+        "Use it to check that rendering works. It does not upload or publish anything.",
       inputSchema: { seconds: z.number().int().min(1).max(30).default(5).describe("Length of the test video") },
       outputSchema: { job: jobShape, created: z.boolean() },
     },

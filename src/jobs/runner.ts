@@ -1,7 +1,6 @@
 import os from "node:os";
 import type { Env } from "../config/env.js";
 import type { Pool } from "../database/pool.js";
-import type { ObjectStorage } from "../providers/r2Storage.js";
 import { logger } from "../utils/logger.js";
 import { NonRetryableError, type JobHandler } from "./handlers.js";
 import { claimNextJob, completeJob, failJob, recoverStaleJobs, updateJobProgress } from "./queue.js";
@@ -9,7 +8,6 @@ import { claimNextJob, completeJob, failJob, recoverStaleJobs, updateJobProgress
 export type RunnerOptions = {
   env: Env;
   pool: Pool;
-  storage: ObjectStorage | null;
   handlers: Record<string, JobHandler>;
   /** Stop claiming new jobs after this many minutes, so the cron run exits before the next one. */
   maxMinutes: number;
@@ -38,7 +36,6 @@ export async function runOnce(opts: RunnerOptions): Promise<RunnerSummary> {
     try {
       const result = await handler(job, {
         env: opts.env,
-        storage: opts.storage,
         reportProgress: (p) => updateJobProgress(opts.pool, job.id, p),
       });
       await completeJob(opts.pool, job.id, result);

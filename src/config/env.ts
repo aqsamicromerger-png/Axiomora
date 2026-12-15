@@ -99,13 +99,6 @@ export const envSchema = z.object({
   MCP_TOKEN_SHA256: optionalTokenHashes,
   PUBLIC_BASE_URL: optionalUrl,
   APP_TIMEZONE: timezone,
-  // Cloud: Cloudflare R2 storage (S3-compatible API)
-  R2_ACCOUNT_ID: optionalString,
-  R2_ACCESS_KEY_ID: optionalString,
-  R2_SECRET_ACCESS_KEY: optionalString,
-  R2_BUCKET: optionalString,
-  /** Optional override, e.g. for a local S3-compatible test server. Normally left empty. */
-  R2_ENDPOINT: optionalUrl,
   // Cloud: background runner (Railway Cron)
   RUNNER_MAX_MINUTES: positiveInt(12, 60),
   FFMPEG_PATH: optionalString.pipe(z.string().default("ffmpeg")),
@@ -137,7 +130,6 @@ export const INTEGRATIONS = {
   voice: ["VOICE_PROVIDER_API_KEY"],
   search: ["SEARCH_API_KEY"],
   database: ["DATABASE_URL"],
-  storage: ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET"],
   remote_mcp: ["MCP_TOKEN_SHA256"],
 } as const satisfies Record<string, readonly EnvKey[]>;
 

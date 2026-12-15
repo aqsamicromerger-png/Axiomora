@@ -5,8 +5,6 @@ import { getEnv, requireIntegration } from "./config/env.js";
 import { createPool } from "./database/pool.js";
 import { handlers } from "./jobs/handlers.js";
 import { runOnce } from "./jobs/runner.js";
-import { createR2Storage } from "./providers/r2Storage.js";
-import { getIntegrationStatus } from "./config/env.js";
 import { logger } from "./utils/logger.js";
 
 let stopping = false;
@@ -18,13 +16,11 @@ process.on("SIGTERM", () => {
 const env = getEnv();
 requireIntegration(env, "database");
 const pool = createPool(env);
-const storage = getIntegrationStatus(env, "storage").state === "enabled" ? createR2Storage(env) : null;
 
 try {
   const summary = await runOnce({
     env,
     pool,
-    storage,
     handlers,
     maxMinutes: env.RUNNER_MAX_MINUTES,
     shouldStop: () => stopping,

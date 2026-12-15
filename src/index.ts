@@ -3,6 +3,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { EnvError, getAllIntegrationStatus, getEnv } from "./config/env.js";
 import { createPool, isPostgresUrl, type Pool } from "./database/pool.js";
 import { createServer } from "./server/createServer.js";
+import { publisherFor, videoSettingsFor } from "./server/publisher.js";
 import { logger } from "./utils/logger.js";
 
 async function main(): Promise<void> {
@@ -22,7 +23,11 @@ async function main(): Promise<void> {
     return pool;
   };
 
-  const server = createServer({ getPool });
+  const server = createServer({
+    getPool,
+    getPublisher: publisherFor(env, getPool, "mcp-stdio"),
+    videoSettings: videoSettingsFor(env),
+  });
   await server.connect(new StdioServerTransport());
   logger.info("AXIOMORA MCP server running on STDIO");
 }

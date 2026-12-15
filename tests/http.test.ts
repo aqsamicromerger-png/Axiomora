@@ -82,7 +82,7 @@ describe("HTTP server with token", () => {
   it("works as a real MCP server over Streamable HTTP", async () => {
     const client = await mcpClient(url, TOKEN);
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(["job_status", "jobs_list", "render_test_enqueue", "server_status"]);
+    expect(tools.map((t) => t.name).sort()).toEqual(["job_status", "jobs_list", "render_test_enqueue", "server_status", "video_approve", "videos_list"]);
     const status = await client.callTool({ name: "server_status", arguments: {} });
     expect(status.isError).toBeFalsy();
     expect((status.structuredContent as { name: string }).name).toBe("axiomora-mcp");
