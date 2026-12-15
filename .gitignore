@@ -1,0 +1,30 @@
+# Dependencies & build
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+token*.json
+credentials*.json
+client_secret*.json
+
+# Local data & generated media
+data/*
+!data/.gitkeep
+storage/**/*
+!storage/**/
+!storage/**/.gitkeep
+
+# Logs & OS
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Claude local settings
+.claude/settings.local.json
