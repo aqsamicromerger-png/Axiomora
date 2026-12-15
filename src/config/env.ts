@@ -110,6 +110,18 @@ export const envSchema = z.object({
   RUNNER_MAX_MINUTES: positiveInt(12, 60),
   FFMPEG_PATH: optionalString.pipe(z.string().default("ffmpeg")),
   FFPROBE_PATH: optionalString.pipe(z.string().default("ffprobe")),
+  // Daily video pipeline (GitHub Actions)
+  /** Local time (APP_TIMEZONE) at which an approved video goes public. */
+  PUBLISH_TIME: optionalString.pipe(
+    z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "must be HH:MM in 24-hour time, e.g. 17:00").default("17:00"),
+  ),
+  /** false (default) = every video waits for Aqsa's approval. true = schedule automatically after upload. */
+  AUTO_PUBLISH: optionalString.pipe(z.enum(["true", "false"]).default("false")).transform((v) => v === "true"),
+  KOKORO_MODEL: optionalString,
+  KOKORO_VOICES: optionalString,
+  KOKORO_VOICE: optionalString.pipe(z.string().regex(/^[a-z]{2}_[a-z]+$/, "must be a Kokoro voice id such as af_heart").default("af_heart")),
+  KOKORO_PYTHON: optionalString.pipe(z.string().default("python3")),
+  FONT_DIR: optionalString.pipe(z.string().default("/usr/share/fonts/opentype/inter")),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -118,6 +130,7 @@ export type EnvKey = keyof Env;
 /** Each integration lists the variables it needs. Fill all of them to enable it. */
 export const INTEGRATIONS = {
   youtube: ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REDIRECT_URI", "YOUTUBE_CHANNEL_ID", "ENCRYPTION_KEY"],
+  tts: ["KOKORO_MODEL", "KOKORO_VOICES"],
   openai: ["OPENAI_API_KEY"],
   anthropic: ["ANTHROPIC_API_KEY"],
   video: ["VIDEO_PROVIDER_API_KEY"],

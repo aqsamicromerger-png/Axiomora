@@ -41,7 +41,7 @@ describe.skipIf(!hasDb)("PostgreSQL job queue", () => {
       `select c.relname, c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace
         where n.nspname = 'axiomora' and c.relkind = 'r' order by 1`,
     );
-    expect(rows.map((r) => r.relname)).toEqual(["audit_log", "daily_runs", "jobs", "schema_migrations"]);
+    expect(rows.map((r) => r.relname)).toEqual(["audit_log", "daily_runs", "jobs", "oauth_tokens", "schema_migrations", "videos"]);
     expect(rows.every((r) => r.relrowsecurity)).toBe(true);
   });
 

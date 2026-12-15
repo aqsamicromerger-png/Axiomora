@@ -66,4 +66,43 @@ alter table axiomora.daily_runs enable row level security;
 alter table axiomora.audit_log enable row level security;
 `,
   },
+  {
+    id: "002_oauth_tokens_videos",
+    sql: `
+-- One row per connected Google account. The refresh token is AES-256-GCM encrypted
+-- with ENCRYPTION_KEY (see src/auth/tokenCrypto.ts); the key is never stored here.
+create table axiomora.oauth_tokens (
+  provider                 text not null check (provider in ('google')),
+  channel_id               text not null,
+  refresh_token_encrypted  text not null,
+  scopes                   text not null,
+  created_at               timestamptz not null default now(),
+  updated_at               timestamptz not null default now(),
+  primary key (provider, channel_id)
+);
+
+-- One video per channel per day. The unique key is what stops a retry from uploading twice.
+create table axiomora.videos (
+  id                uuid primary key default gen_random_uuid(),
+  channel_id        text not null,
+  run_date          date not null,
+  status            text not null default 'uploading'
+                    check (status in ('uploading', 'uploaded', 'scheduled', 'published', 'failed')),
+  youtube_video_id  text unique,
+  title             text not null,
+  privacy_status    text,
+  publish_at        timestamptz,
+  approved_by       text,
+  approved_at       timestamptz,
+  last_error        text,
+  detail            jsonb not null default '{}'::jsonb,
+  created_at        timestamptz not null default now(),
+  updated_at        timestamptz not null default now(),
+  unique (channel_id, run_date)
+);
+
+alter table axiomora.oauth_tokens enable row level security;
+alter table axiomora.videos enable row level security;
+`,
+  },
 ];
