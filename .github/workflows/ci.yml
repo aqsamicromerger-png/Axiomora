@@ -49,3 +49,13 @@ jobs:
       - name: Image has Node, FFmpeg and runs as non-root
         run: |
           docker run --rm axiomora:ci sh -c 'test "$(id -u)" != 0 && node --version && ffmpeg -version | head -1'
+
+  secret-scan:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # scan the whole history, not just the last commit
+      - name: Scan for committed secrets (gitleaks)
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest git /repo --redact --no-banner
