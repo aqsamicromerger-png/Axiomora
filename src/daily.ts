@@ -4,12 +4,14 @@
 //   node dist/daily.js upload  --package <package.json> --out <dir>
 //   node dist/daily.js approve --date YYYY-MM-DD --confirm
 //   node dist/daily.js check   --date YYYY-MM-DD
+//   node dist/daily.js status  --date YYYY-MM-DD   (database only: is there already a video for that day?)
 // Each command prints one JSON line on stdout (for the job summary) and logs to stderr.
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { getEnv, requireIntegration, type Env } from "./config/env.js";
 import { createPool } from "./database/pool.js";
+import { getVideo } from "./database/videoStore.js";
 import { openYouTube } from "./auth/youtubeSession.js";
 import { parseVideoPackage } from "./content/videoPackage.js";
 import { buildVideo } from "./workflows/buildVideo.js";
@@ -115,8 +117,20 @@ async function main(): Promise<unknown> {
       const runDate = requireDate();
       return withYouTube(async (deps) => ({ command, video: await checkPublished(deps, runDate) }));
     }
+    case "status": {
+      const runDate = requireDate();
+      requireIntegration(env, "database");
+      requireIntegration(env, "youtube");
+      const pool = createPool(env);
+      try {
+        const video = await getVideo(pool, env.YOUTUBE_CHANNEL_ID!, runDate);
+        return { command, date: runDate, uploaded: !!video?.youtubeVideoId, video };
+      } finally {
+        await pool.end();
+      }
+    }
     default:
-      throw new Error("Usage: daily.js build|upload|approve|check (see the comment at the top of src/daily.ts)");
+      throw new Error("Usage: daily.js build|upload|approve|check|status (see the comment at the top of src/daily.ts)");
   }
 }
 

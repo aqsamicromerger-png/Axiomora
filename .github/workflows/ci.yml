@@ -40,6 +40,24 @@ jobs:
       - run: npm test
       - run: npm run mcp:check
 
+  video-build:
+    # Real free voice (Kokoro af_heart) + FFmpeg render of the sample package: the same toolchain
+    # the daily workflow uses. No secrets, nothing is uploaded anywhere.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: ./.github/actions/setup-video
+      - name: Build a real video from the sample package
+        run: |
+          export TEST_KOKORO_MODEL="$KOKORO_MODEL" TEST_KOKORO_VOICES="$KOKORO_VOICES" TEST_KOKORO_PYTHON="$KOKORO_PYTHON" TEST_FONT_DIR="$FONT_DIR"
+          npx vitest run tests/buildVideo.test.ts
+
   docker:
     runs-on: ubuntu-24.04
     steps:
