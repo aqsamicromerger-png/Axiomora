@@ -13,3 +13,4 @@ setup
 docs
 tests
 *.log
+dashboard

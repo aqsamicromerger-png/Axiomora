@@ -54,6 +54,24 @@ jobs:
           export TEST_KOKORO_MODEL="$KOKORO_MODEL" TEST_KOKORO_VOICES="$KOKORO_VOICES" TEST_KOKORO_PYTHON="$KOKORO_PYTHON" TEST_FONT_DIR="$FONT_DIR"
           npx vitest run tests/buildVideo.test.ts
 
+  dashboard:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npx next build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+
   docker:
     runs-on: ubuntu-24.04
     steps:
